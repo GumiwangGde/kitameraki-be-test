@@ -9,6 +9,8 @@ export interface CreateTaskDTO {
     priority?: TaskPriority;
     status?: TaskStatus;
     tags?: string[];
+    assigneeId?: string,
+    assigneeName?: string,
     customFields?: Record<string, any>;
 }
 
