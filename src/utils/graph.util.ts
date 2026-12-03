@@ -62,6 +62,7 @@ export async function acquireGraphToken(
             msg.includes('aadsts65001') ||
             msg.includes('insufficient')
         ) {
+            console.error( msalErr.message );
             throw new ForbiddenError(
                 'Izin Microsoft Graph belum mencukupi atau memerlukan persetujuan admin.'
             );
