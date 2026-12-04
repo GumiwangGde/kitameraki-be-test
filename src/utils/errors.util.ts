@@ -17,6 +17,16 @@ export class BadRequestError extends AppError {
     readonly errorCode = 'BAD_REQUEST';
 }
 
+export class ForbiddenError extends AppError {
+    readonly statusCode = 403;
+    readonly errorCode = 'FORBIDDEN'
+}
+
+export class BadGatewayError extends AppError {
+    readonly statusCode = 502;
+    readonly errorCode = 'BAD_GATEWAY';
+}
+
 export class NotFoundError extends AppError {
     readonly statusCode = 404;
     readonly errorCode = 'NOT_FOUND';

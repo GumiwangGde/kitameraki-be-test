@@ -14,5 +14,8 @@ export const FormFieldSettingSchema = z.object({
 
 export const SaveFormSettingSchema = z.object({
   organizationId: z.string().uuid({ message: 'organizationId wajib berupa UUID yang valid' }),
-  fields: z.array(FormFieldSettingSchema),
+  fields: z.array(FormFieldSettingSchema)
+    .refine((f) => new Set(f.map((x) => x.key)).size === f.length, {
+      message: 'Key setiap field harus unik',
+    }),
 });
