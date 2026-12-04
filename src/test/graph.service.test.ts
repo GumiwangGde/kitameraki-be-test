@@ -1,84 +1,55 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import type { Client } from '@microsoft/microsoft-graph-client';
 import { GraphService } from '../services/graph.service.js';
-import {
-  BadGatewayError,
-  BadRequestError,
-  ForbiddenError,
-  UnauthorizedError,
-} from '../utils/errors.util.js';
+import { GraphRepository } from '../repositories/graph.repository.js';
+import { BadRequestError } from '../utils/errors.util.js';
 
 describe('GraphService Unit Tests', () => {
-  const mockGetToken = vi.fn<() => Promise<string>>();
-  const mockGet = vi.fn();
-  const mockQuery = vi.fn();
-  const mockTop = vi.fn();
-  const mockSelect = vi.fn();
-  const mockResponseType = vi.fn();
-  const mockApi = vi.fn();
-  const mockMakeClient = vi.fn();
-
   let graphService: GraphService;
+  let mockFindUsers: ReturnType<typeof vi.fn>;
+  let mockFindMyPhoto: ReturnType<typeof vi.fn>;
 
   beforeEach(() => {
-    vi.clearAllMocks();
-    mockGetToken.mockResolvedValue('mock-graph-token');
+    mockFindUsers = vi.fn();
+    mockFindMyPhoto = vi.fn();
 
-    const chain = {
-      select: mockSelect,
-      top: mockTop,
-      query: mockQuery,
-      responseType: mockResponseType,
-      get: mockGet,
+    const mockRepo: Partial<GraphRepository> = {
+      findUsers: mockFindUsers as GraphRepository['findUsers'],
+      findMyPhoto: mockFindMyPhoto as GraphRepository['findMyPhoto'],
     };
 
-    mockSelect.mockReturnValue(chain);
-    mockTop.mockReturnValue(chain);
-    mockQuery.mockReturnValue(chain);
-    mockResponseType.mockReturnValue(chain);
-    mockApi.mockReturnValue(chain);
-    mockMakeClient.mockReturnValue({ api: mockApi } as unknown as Client);
-
-    graphService = new GraphService(mockGetToken, mockMakeClient);
+    graphService = new GraphService(mockRepo as GraphRepository);
   });
 
   describe('getTenantUsers', () => {
-    it('harus mengembalikan daftar user dengan fallback email dan nextCursor', async () => {
-      mockGet.mockResolvedValue({
-        value: [
+    it('harus mengembalikan daftar user dan nextCursor', async () => {
+      mockFindUsers.mockResolvedValueOnce({
+        users: [
           {
             id: 'user-1',
             displayName: 'Adele Vance',
-            mail: 'adele@contoso.com',
             userPrincipalName: 'adelev@contoso.onmicrosoft.com',
           },
           {
             id: 'user-2',
             displayName: null,
-            mail: null,
             userPrincipalName: 'alex@contoso.onmicrosoft.com',
           },
         ],
-        '@odata.nextLink':
-          'https://graph.microsoft.com/v1.0/users?$top=10&$skiptoken=cursor_abc',
+        nextLink: 'https://graph.microsoft.com/v1.0/users?$top=10&$skiptoken=cursor_abc',
       });
 
       const result = await graphService.getTenantUsers('user-token', 'tenant-1', {
         pageSize: '10',
       });
 
-      expect(mockGetToken).toHaveBeenCalledWith('user-token', 'tenant-1');
-      expect(mockApi).toHaveBeenCalledWith('/users');
-      expect(mockSelect).toHaveBeenCalledWith([
-        'id',
-        'displayName',
-        'mail',
-        'userPrincipalName',
-      ]);
-      expect(mockTop).toHaveBeenCalledWith(10);
+      expect(mockFindUsers).toHaveBeenCalledWith('user-token', 'tenant-1', 10, undefined);
       expect(result).toEqual({
         items: [
-          { id: 'user-1', displayName: 'Adele Vance', email: 'adele@contoso.com' },
+          {
+            id: 'user-1',
+            displayName: 'Adele Vance',
+            email: 'adelev@contoso.onmicrosoft.com',
+          },
           {
             id: 'user-2',
             displayName: null,
@@ -89,14 +60,17 @@ describe('GraphService Unit Tests', () => {
       });
     });
 
-    it('harus meneruskan $skiptoken jika cursor valid dikirim', async () => {
-      mockGet.mockResolvedValue({ value: [] });
+    it('harus meneruskan cursor jika valid dikirim', async () => {
+      mockFindUsers.mockResolvedValueOnce({
+        users: [],
+        nextLink: undefined,
+      });
 
       const result = await graphService.getTenantUsers('user-token', 'tenant-1', {
         cursor: 'token_page_2',
       });
 
-      expect(mockQuery).toHaveBeenCalledWith({ $skiptoken: 'token_page_2' });
+      expect(mockFindUsers).toHaveBeenCalledWith('user-token', 'tenant-1', 10, 'token_page_2');
       expect(result.nextCursor).toBeNull();
     });
 
@@ -111,37 +85,20 @@ describe('GraphService Unit Tests', () => {
         })
       ).rejects.toThrow(BadRequestError);
     });
-
-    it('harus memetakan error 401, 403, dan 500 dari Graph SDK', async () => {
-      mockGet.mockRejectedValueOnce({ statusCode: 401 });
-      await expect(
-        graphService.getTenantUsers('user-token', 'tenant-1', {})
-      ).rejects.toThrow(UnauthorizedError);
-
-      mockGet.mockRejectedValueOnce({ statusCode: 403 });
-      await expect(
-        graphService.getTenantUsers('user-token', 'tenant-1', {})
-      ).rejects.toThrow(ForbiddenError);
-
-      mockGet.mockRejectedValueOnce({ statusCode: 500 });
-      await expect(
-        graphService.getTenantUsers('user-token', 'tenant-1', {})
-      ).rejects.toThrow(BadGatewayError);
-    });
   });
 
   describe('getMyPhoto', () => {
     it('harus mengembalikan Buffer jika foto tersedia', async () => {
-      const sample = new Uint8Array([1, 2, 3]).buffer;
-      mockGet.mockResolvedValue(sample);
+      const sample = Buffer.from([1, 2, 3]);
+      mockFindMyPhoto.mockResolvedValueOnce(sample);
 
       const result = await graphService.getMyPhoto('user-token', 'tenant-1');
-      expect(mockApi).toHaveBeenCalledWith('/me/photo/$value');
+      expect(mockFindMyPhoto).toHaveBeenCalledWith('user-token', 'tenant-1');
       expect(Buffer.isBuffer(result)).toBe(true);
     });
 
-    it('harus mengembalikan null jika Graph mengembalikan 404', async () => {
-      mockGet.mockRejectedValue({ statusCode: 404 });
+    it('harus mengembalikan null jika repository mengembalikan null', async () => {
+      mockFindMyPhoto.mockResolvedValueOnce(null);
 
       const result = await graphService.getMyPhoto('user-token', 'tenant-1');
       expect(result).toBeNull();

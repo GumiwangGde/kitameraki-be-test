@@ -6,7 +6,7 @@ export const GraphUsersQuerySchema = z.object({
         .number()
         .int({ message: 'pageSize harus berupa bilangan bulat' })
         .min(1, { message: 'pageSize minimal 1' })
-        .max(50, { message: 'pageSize maksimal 50' })
+        .max(20, { message: 'pageSize maksimal 50' })
         .optional()
         .default(10),
     cursor: z

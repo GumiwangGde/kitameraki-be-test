@@ -1,0 +1,7 @@
+{
+  "watch": ["src", "host.json", "local.settings.json"],
+  "ext": "ts,json",
+  "ignore": ["dist", "node_modules", "src/**/*.test.ts"],
+  "delay": 500,
+  "exec": "npm run clean && npm run build && func start"
+}

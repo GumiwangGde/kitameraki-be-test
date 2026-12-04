@@ -6,7 +6,7 @@ interface RawGraphUser {
 }
 
 export interface TenantUser {
-    id: string,
+    id: string;
     displayName: string | null;
     email: string | null;
 }

@@ -112,3 +112,21 @@ export const mapGraphError = (err: unknown): never => {
     }
     throw new BadGatewayError('Gagal mengambil data dari Microsoft Graph.');
 }
+
+export async function executeGraphCall<T>(promise: Promise<T>): Promise<T>;
+export async function executeGraphCall<T>(
+    promise: Promise<T>,
+    options: { ignoreNotFound: true }
+): Promise<T | null>;
+export async function executeGraphCall<T>(
+    promise: Promise<T>,
+    options?: { ignoreNotFound?: boolean }
+): Promise<T | null> {
+    try {
+        return await promise;
+    } catch (error: unknown) {
+        const graphErr = error as { statusCode?: number };
+        if (options?.ignoreNotFound && graphErr?.statusCode === 404) return null;
+        return mapGraphError(error);
+    }
+}
