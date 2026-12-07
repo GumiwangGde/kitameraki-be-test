@@ -15,8 +15,10 @@ export const CreateTaskSchema = z.object({
     priority: TaskPriorityEnum.optional().default('medium'),
     status: TaskStatusEnum.optional().default('todo'),
     tags: z.array(TagItemSchema).optional().default([]),
-    assigneeId: z.uuid({ message: 'assigneeId harus berupa format UUID yang valid' }).nullable().optional(),
-    assigneeName: z.string().trim().min(1, { message: 'nama assignee tidak boleh kosong' }).nullable().optional(),
+    assignee: z.object({
+        assigneeId: z.uuid({ message: 'assigneeId harus berupa format UUID yang valid' }).nullable().optional(),
+        assigneeName: z.string().trim().min(1, { message: 'nama assignee tidak boleh kosong' }).nullable().optional(),
+    }).optional(),
     customFields: z.record(z.string(), z.any()).optional().default({}),
 });
 
@@ -26,8 +28,10 @@ export const UpdateTaskSchema = z.object({
     dueDate: z.iso.datetime({ message: 'dueDate harus berupa format ISO datetime yang valid' }).optional(),
     priority: TaskPriorityEnum.optional(),
     status: TaskStatusEnum.optional(),
-    assigneeId: z.uuid({ message: 'assigneeId harus berupa format UUID yang valid' }).nullable().optional(),
-    assigneeName: z.string().trim().min(1, { message: 'nama assignee tidak boleh kosong' }).nullable().optional(),
+    assignee: z.object({
+        assigneeId: z.uuid({ message: 'assigneeId harus berupa format UUID yang valid' }).nullable().optional(),
+        assigneeName: z.string().trim().min(1, { message: 'nama assignee tidak boleh kosong' }).nullable().optional(),
+    }).optional(),
     tags: z.array(TagItemSchema).optional(),
     customFields: z.record(z.string(), z.any()).optional(),
 }).refine((data) => Object.keys(data).length > 0, { message: 'Payload update tidak boleh kosong' });
@@ -39,6 +43,8 @@ export const TaskFilterSchema = z.object({
     priority: TaskPriorityEnum.optional(),
     dueDate: z.string().optional(),
     tags: z.string().optional(),
+    assigneeId: z.uuid({ message: 'Query assigneeId harus berupa format UUID yang valid'}).optional(),
+    assigneeName: z.string().trim().min(1, { message: 'nama assignee tidak boleh kosong' }).nullable().optional(),
     sortBy: z.enum(['title', 'dueDate', 'priority', 'status', 'createdAt']).optional(),
     sortOrder: z.enum(['asc', 'desc']).optional().default('desc'),
     page: z.coerce.number().int().positive().optional().default(1),

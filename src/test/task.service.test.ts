@@ -17,6 +17,10 @@ describe('TaskService Unit Tests', () => {
         priority: 'medium',
         status: 'todo',
         tags: ['test'],
+        assignee: {
+            assigneeId: '22222222-3333-4444-8555-666666666666',
+            assigneeName: 'Adele Vance',
+        },
         createdAt: new Date().toISOString(),
         updatedAt: new Date().toISOString(),
     };
@@ -73,16 +77,20 @@ describe('TaskService Unit Tests', () => {
             const input = {
                 organizationId: mockOrgId,
                 title: 'Task dengan Assignee',
-                assigneeId,
-                assigneeName: 'Adele Vance',
-            };
-            const result = await taskService.createTask(input);
-            expect(result.assigneeId).toBe(assigneeId);
-            expect(result.assigneeName).toBe('Adele Vance');
-            expect(mockRepo.create).toHaveBeenCalledWith(
-                expect.objectContaining({
+                assignee: {
                     assigneeId,
                     assigneeName: 'Adele Vance',
+                },
+            };
+            const result = await taskService.createTask(input);
+            expect(result.assignee?.assigneeId).toBe(assigneeId);
+            expect(result.assignee?.assigneeName).toBe('Adele Vance');
+            expect(mockRepo.create).toHaveBeenCalledWith(
+                expect.objectContaining({
+                    assignee: {
+                        assigneeId,
+                        assigneeName: 'Adele Vance',
+                    },
                 })
             );
         });
@@ -167,20 +175,27 @@ describe('TaskService Unit Tests', () => {
             );
         });
         it('harus bisa mengupdate dan menghapus assignee (null)', async () => {
-            const updatedTask = { ...mockTask, assigneeId: null, assigneeName: null };
+            const updatedTask = {
+                ...mockTask,
+                assignee: { assigneeId: null, assigneeName: null },
+            };
             (mockRepo.update as any).mockResolvedValue(updatedTask);
 
             const result = await taskService.updateTask(mockTaskId, mockOrgId, {
-                assigneeId: null,
-                assigneeName: null,
+                assignee: {
+                    assigneeId: null,
+                    assigneeName: null,
+                },
             });
 
-            expect(result.assigneeId).toBeNull();
-            expect(result.assigneeName).toBeNull();
+            expect(result.assignee?.assigneeId).toBeNull();
+            expect(result.assignee?.assigneeName).toBeNull();
             expect(mockRepo.update).toHaveBeenCalledWith(
                 mockTaskId,
                 mockOrgId,
-                expect.objectContaining({ assigneeId: null, assigneeName: null })
+                expect.objectContaining({
+                    assignee: { assigneeId: null, assigneeName: null },
+                })
             );
         });
     });

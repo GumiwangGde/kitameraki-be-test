@@ -9,6 +9,7 @@ const SORT_FIELD_MAP: Readonly<Record<string, string>> = Object.freeze({
     priority: 'c.priority',
     status: 'c.status',
     title: 'c.title',
+    assignee: 'c.assignee.assigneeName',
     createdAt: 'c.createdAt',
 });
 
@@ -69,6 +70,8 @@ export class TaskRepository {
             priority,
             dueDate,
             tags,
+            assigneeId,
+            assigneeName,
             sortBy,
             sortOrder = 'desc',
             page = 1,
@@ -103,6 +106,14 @@ export class TaskRepository {
                 '(CONTAINS(c.title, @search, true) OR CONTAINS(c.description, @search, true))'
             );
             parameters.push({ name: '@search', value: search.trim() });
+        }
+        if (assigneeId) {
+            conditions.push('c.assignee.assigneeId = @assigneeId');
+            parameters.push({ name: '@assigneeId', value: assigneeId });
+        }
+        if (assigneeName && assigneeName.trim() !== '') {
+            conditions.push('CONTAINS(c.assignee.assigneeName, @assigneeName, true)');
+            parameters.push({ name: '@assigneeName', value: assigneeName.trim() });
         }
 
         const whereClause = `WHERE ${conditions.join(' AND ')}`;
