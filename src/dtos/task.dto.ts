@@ -9,6 +9,10 @@ export interface CreateTaskDTO {
     priority?: TaskPriority;
     status?: TaskStatus;
     tags?: string[];
+    assignee?: {
+        assigneeId?: string | null,
+        assigneeName?: string | null,
+    }
     customFields?: Record<string, any>;
 }
 
@@ -21,6 +25,8 @@ export interface TaskQueryFilterDTO {
     priority?: TaskPriority;
     dueDate?: string,
     tags?: string,
+    assigneeId?: string | null,
+    assigneeName?: string | null,
     sortBy?: 'title' | 'dueDate' | 'priority' | 'status' | 'createdAt';
     sortOrder?: 'asc' | 'desc';
     page?: number;

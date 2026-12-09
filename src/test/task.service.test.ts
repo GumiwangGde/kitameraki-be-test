@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { TaskService } from './task.service.js';
+import { TaskService } from '../services/task.service.js';
 import { TaskRepository } from '../repositories/task.repository.js';
 import { BadRequestError, NotFoundError } from '../utils/errors.util.js';
 import { Task } from '../models/task.model.js';
@@ -17,6 +17,10 @@ describe('TaskService Unit Tests', () => {
         priority: 'medium',
         status: 'todo',
         tags: ['test'],
+        assignee: {
+            assigneeId: '22222222-3333-4444-8555-666666666666',
+            assigneeName: 'Adele Vance',
+        },
         createdAt: new Date().toISOString(),
         updatedAt: new Date().toISOString(),
     };
@@ -67,6 +71,28 @@ describe('TaskService Unit Tests', () => {
                 title: 'Valid Title',
             };
             await expect(taskService.createTask(input)).rejects.toThrow(BadRequestError);
+        });
+        it('harus menyimpan assigneeId dan assigneeName saat membuat task', async () => {
+            const assigneeId = '22222222-3333-4444-8555-666666666666';
+            const input = {
+                organizationId: mockOrgId,
+                title: 'Task dengan Assignee',
+                assignee: {
+                    assigneeId,
+                    assigneeName: 'Adele Vance',
+                },
+            };
+            const result = await taskService.createTask(input);
+            expect(result.assignee?.assigneeId).toBe(assigneeId);
+            expect(result.assignee?.assigneeName).toBe('Adele Vance');
+            expect(mockRepo.create).toHaveBeenCalledWith(
+                expect.objectContaining({
+                    assignee: {
+                        assigneeId,
+                        assigneeName: 'Adele Vance',
+                    },
+                })
+            );
         });
     });
 
@@ -146,6 +172,30 @@ describe('TaskService Unit Tests', () => {
         it('harus melempar BadRequestError jika payload update kosong', async () => {
             await expect(taskService.updateTask(mockTaskId, mockOrgId, {})).rejects.toThrow(
                 BadRequestError
+            );
+        });
+        it('harus bisa mengupdate dan menghapus assignee (null)', async () => {
+            const updatedTask = {
+                ...mockTask,
+                assignee: { assigneeId: null, assigneeName: null },
+            };
+            (mockRepo.update as any).mockResolvedValue(updatedTask);
+
+            const result = await taskService.updateTask(mockTaskId, mockOrgId, {
+                assignee: {
+                    assigneeId: null,
+                    assigneeName: null,
+                },
+            });
+
+            expect(result.assignee?.assigneeId).toBeNull();
+            expect(result.assignee?.assigneeName).toBeNull();
+            expect(mockRepo.update).toHaveBeenCalledWith(
+                mockTaskId,
+                mockOrgId,
+                expect.objectContaining({
+                    assignee: { assigneeId: null, assigneeName: null },
+                })
             );
         });
     });

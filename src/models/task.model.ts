@@ -11,6 +11,10 @@ export interface Task {
     status: TaskStatus;
     tags?: string[];
     customFields?: Record<string, any>;
+    assignee?: {
+        assigneeId?: string | null,
+        assigneeName?: string | null,
+    }
     createdAt?: string;
     updatedAt?: string;
 }

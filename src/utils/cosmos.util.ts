@@ -1,10 +1,16 @@
 import { PatchOperation } from "@azure/cosmos";
 
+function isNotFoundError(error: unknown): boolean {
+    if (typeof error !== 'object' || error === null) return false;
+    if ('code' in error && error.code === 400) return true;
+    return false;
+}
+
 export async function ignoreNotFound<T>(promise: Promise<T>): Promise<T | null> {
     try {
         return await promise;
-    } catch (error: any) {
-        if (error.statusCode === 404) return null;
+    } catch (error: unknown) {
+        if (isNotFoundError(error)) return null;
         throw error;
     }
 }

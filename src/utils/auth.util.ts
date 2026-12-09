@@ -10,7 +10,7 @@ export interface AuthUser {
 }
 
 const JWKS = createRemoteJWKSet(
-  new URL('https://login.microsoftonline.com/common/discovery/v2.0/keys')
+    new URL('https://login.microsoftonline.com/common/discovery/v2.0/keys')
 );
 
 export async function verifyToken(authHeader: string | null): Promise<AuthUser> {
@@ -25,12 +25,13 @@ export async function verifyToken(authHeader: string | null): Promise<AuthUser> 
     if (!token) throw new UnauthorizedError('Token tidak boleh kosong');
 
     try {
-        const { payload } = await jwtVerify(token, JWKS, { audience: [clientId, `api://${clientId}`] }); 
+        const { payload } = await jwtVerify(token, JWKS, { audience: [clientId, `api://${clientId}`] });
 
         const issuer = payload.iss || '';
-        if (!issuer.startsWith('https://login.microsoftonline.com/') || !issuer.endsWith('/v2.0')) {
-            throw new UnauthorizedError('Issuer token tidak valid');
-        }
+        const isValidV2Issuer = issuer.startsWith('https://login.microsoftonline.com/') && issuer.endsWith('/v2.0');
+        const isValidV1Issuer = issuer.startsWith('https://sts.windows.net/') && issuer.endsWith('/');
+
+        if (!isValidV2Issuer && !isValidV1Issuer) throw new UnauthorizedError('Issuer token tidak valid');
 
         if (!payload.tid) throw new UnauthorizedError('Token tidak memiliki klaim tenantId (tid).');
 
